@@ -85,6 +85,13 @@ input:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px soli
 .win{background:var(--yel);color:#1a1112;border-radius:22px;padding:22px;text-align:center;margin-bottom:18px}
 .win strong{display:block;font:800 clamp(34px,9vw,52px)/1.1 Kanit,sans-serif}
 .win .btn.ghost{color:#1a1112}
+.proof{position:fixed;inset:0;z-index:8;background:var(--yel);color:#1a1112;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;cursor:pointer;animation:pop .25s ease}
+.proof .pin{max-width:900px}
+.pk{display:inline-block;background:#1a1112;color:var(--yel);border-radius:999px;padding:6px 16px;font:600 18px/1.3 Kanit,sans-serif}
+.pw{font:800 clamp(56px,20vw,160px)/1.25 Kanit,sans-serif;margin:14px 0;overflow-wrap:anywhere}
+.proof p{margin:6px 0;font-size:18px}.proof .pt{opacity:.7;font-size:15px;margin-top:18px}
+@keyframes pop{from{transform:scale(.92);opacity:0}}
+@media(prefers-reduced-motion:reduce){.proof{animation:none}}
 .lc{flex-direction:row;align-items:center;padding:10px}.lc .plate{flex:1;min-height:70px;padding:6px 12px;border-width:6px;font-size:clamp(22px,6.5vw,32px)}.lc .plate.hid{font-size:15px}
 .lacts{display:flex;flex-direction:column;gap:6px;width:min(44%,170px)}.lacts .btn{width:100%;min-height:44px;font-size:16px;padding:0 10px}
 .plate.hid{border-style:dashed;border-color:var(--line);background:var(--soft);color:var(--mut);font:400 15px/1.4 "IBM Plex Sans Thai",sans-serif;box-shadow:none}
@@ -243,13 +250,15 @@ addEventListener('resize',()=>{if(S.view==='fh')fitWord()});
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(S.view==='fh')fitWord()});
 
 /* ---------- lure mode: 5 secret cards, make friends say them ---------- */
-const L={cards:[],swaps:2,start:0,end:0,hide:false};
+const L={cards:[],swaps:2,start:0,end:0,hide:false,proof:-1};
+const hhmm=t=>new Date(t).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
+function vProof(){const c=L.cards[L.proof];if(!c||!c.ok)return '';const n=L.cards.filter(x=>x.ok).length;return `<div class="proof" data-a="lclose" role="dialog" aria-label="หลักฐานการ์ด"><div class="pin"><span class="pk">มีจริง! การ์ดใบที่ ${L.proof+1}</span><div class="pw">${esc(c.w)}</div><p>ได้การ์ดใบนี้ตั้งแต่ ${hhmm(c.at)} น. · เพื่อนพูดตอน ${hhmm(c.hit)} น.</p><p>เข้าเป้าแล้ว ${n} / 5 ใบ</p><p class="pt">แตะที่ไหนก็ได้เพื่อปิด</p></div></div>`}
 let lT=null;
 function lureDraw(){const all=pool(),have=new Set(L.cards.map(c=>c.w).concat(L.used||[]));let c=all.filter(w=>!have.has(w));if(!c.length)c=all.filter(w=>!L.cards.some(x=>x.w===w));if(!c.length)c=all;const w=c[Math.random()*c.length|0]||'ข้าว';(L.used=L.used||[]).push(w);return w}
 function lureStart(){
  if(pool().length<5){toast('คลังคำต้องมีอย่างน้อย 5 คำ เลือกหมวดเพิ่มอีกนิด');return}
- L.cards=[];L.used=[];L.swaps=2;L.start=Date.now();L.end=0;L.hide=false;
- for(let i=0;i<5;i++)L.cards.push({w:lureDraw(),ok:false});
+ L.cards=[];L.used=[];L.swaps=2;L.start=Date.now();L.end=0;L.hide=false;L.proof=-1;
+ for(let i=0;i<5;i++)L.cards.push({w:lureDraw(),ok:false,at:Date.now()});
  S.view='lure';render();clearInterval(lT);lT=setInterval(tick,1000);
 }
 const mmss=ms=>{const s=Math.max(0,ms/1000|0);return `${s/60|0}:${String(s%60).padStart(2,'0')}`};
@@ -290,8 +299,8 @@ function vLure(){
  return `<main class="band">${done?`<section class="win"><strong>ครบ 5 ใบ!</strong><p>ประกาศให้เพื่อนรู้ แล้วโชว์การ์ดเป็นหลักฐาน · ใช้เวลา ${mmss(L.end-L.start)}</p><div class="hostbar" style="margin-top:12px"><button class="btn" data-a="lstart">เล่นใหม่</button><button class="btn ghost" data-a="home">กลับหน้าแรก</button></div></section>`:''}
 <div class="lhead"><h2>การ์ดของคุณ<small>อย่าให้ใครเห็น · เวลา <span id="ltime">${mmss((L.end||Date.now())-L.start)}</span></small></h2><div class="score">${n}<small> / 5 เข้าเป้า</small></div></div>
 <div class="grid">${L.cards.map((c,i)=>{const show=!L.hide||c.ok;return `<article class="card lc${c.ok?' ok':''}"><div class="plate${c.ok?' ok':show?'':' hid'}">${show?esc(c.w):'ซ่อนอยู่'}</div>
-<div class="lacts">${c.ok?`<button class="btn ghost" data-a="lundo" data-i="${i}">กดผิด ยกเลิก</button>`:`<button class="btn catch" data-a="lhit" data-i="${i}" ${done?'disabled':''}>เพื่อนพูดแล้ว!</button>${L.swaps>0&&!done?`<button class="btn ghost" data-a="lswap" data-i="${i}">สลับคำ (${L.swaps})</button>`:''}`}</div></article>`}).join('')}</div>
-<div class="hostbar"><button class="btn ghost" data-a="lhide">${L.hide?'โชว์การ์ด':'ซ่อนการ์ดที่ยังไม่เข้าเป้า'}</button>${done?'':'<button class="btn ghost" data-a="lsetup2">แจกใหม่</button>'}</div></main>`;
+<div class="lacts">${c.ok?`<button class="btn catch" data-a="lproof" data-i="${i}">โชว์หลักฐาน</button><button class="btn ghost" data-a="lundo" data-i="${i}">กดผิด ยกเลิก</button>`:`<button class="btn catch" data-a="lhit" data-i="${i}" ${done?'disabled':''}>เพื่อนพูดแล้ว!</button>${L.swaps>0&&!done?`<button class="btn ghost" data-a="lswap" data-i="${i}">สลับคำ (${L.swaps})</button>`:''}`}</div></article>`}).join('')}</div>
+<div class="hostbar"><button class="btn ghost" data-a="lhide">${L.hide?'โชว์การ์ด':'ซ่อนการ์ดที่ยังไม่เข้าเป้า'}</button>${done?'':'<button class="btn ghost" data-a="lsetup2">แจกใหม่</button>'}</div></main>${vProof()}`;
 }
 function vFsetup(){
  return `<main class="band"><h2>แปะหน้าผาก<small>เลือกหมวดคำ กดเริ่ม แล้วแปะมือถือแนวนอนไว้ที่หน้าผากภายใน 3 วินาที ถ้าล็อกการหมุนจอไว้ แอปจะหมุนคำให้เอง</small></h2>
@@ -393,9 +402,11 @@ app.addEventListener('click',e=>{
  else if(a==='fexit')fhExit();
  else if(a==='lsetup2'){clearInterval(lT);S.view='lsetup2';S.err='';G=null;render()}
  else if(a==='lstart')lureStart();
- else if(a==='lhit'){const c=L.cards[+b.dataset.i];if(!c||c.ok)return;c.ok=true;const n=L.cards.filter(x=>x.ok).length;if(n===5){L.end=Date.now();toast('ครบ 5 ใบ! คุณชนะ',true)}else toast(`เข้าเป้า! “${c.w}” · ${n}/5`,true);render()}
+ else if(a==='lhit'){const c=L.cards[+b.dataset.i];if(!c||c.ok)return;c.ok=true;c.hit=Date.now();L.proof=+b.dataset.i;if(L.cards.every(x=>x.ok))L.end=c.hit;try{navigator.vibrate&&navigator.vibrate([80,40,140])}catch{}render()}
+ else if(a==='lproof'){L.proof=+b.dataset.i;render()}
+ else if(a==='lclose'){L.proof=-1;render();if(L.end&&L.cards.every(x=>x.ok))toast('ครบ 5 ใบ! คุณชนะ',true)}
  else if(a==='lundo'){const c=L.cards[+b.dataset.i];if(!c)return;c.ok=false;L.end=0;render()}
- else if(a==='lswap'){const c=L.cards[+b.dataset.i];if(!c||c.ok||L.swaps<1)return;c.w=lureDraw();L.swaps--;render()}
+ else if(a==='lswap'){const c=L.cards[+b.dataset.i];if(!c||c.ok||L.swaps<1)return;c.w=lureDraw();c.at=Date.now();L.swaps--;render()}
  else if(a==='lhide'){L.hide=!L.hide;render()}
  else if(a==='home'){S.view='home';G=null;render()}
  else if(a==='leave')leave();
